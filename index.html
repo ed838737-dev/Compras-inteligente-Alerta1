@@ -1,0 +1,527 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+  <title>App Compras Inteligente • Alertas</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+      min-height: 100vh;
+      background: #0a0f1c;
+      overflow-x: hidden;
+    }
+
+    #canvas3d {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    .container {
+      position: relative;
+      z-index: 2;
+      max-width: 1280px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+      padding: 32px 24px;
+    }
+
+    .card {
+      background: rgba(255, 255, 255, 0.9);
+      backdrop-filter: blur(8px);
+      border-radius: 32px;
+      padding: 24px 28px;
+      box-shadow: 0 20px 35px -12px rgba(0, 0, 0, 0.2);
+      transition: all 0.25s ease;
+      border: 1px solid rgba(255, 255, 255, 0.5);
+    }
+
+    h1 {
+      font-size: 2rem;
+      font-weight: 700;
+      background: linear-gradient(135deg, #1F2B3C, #2C3E5C);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    h3 {
+      font-size: 1.35rem;
+      font-weight: 600;
+      color: #1e2a3e;
+      margin-bottom: 16px;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 20px;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 16px;
+      align-items: end;
+    }
+
+    label {
+      font-weight: 600;
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      color: #2c3e50;
+      margin-bottom: 6px;
+      display: block;
+    }
+
+    input, select, button {
+      padding: 12px 16px;
+      border-radius: 24px;
+      border: 1px solid #e2e8f0;
+      font-size: 0.9rem;
+      width: 100%;
+      background: white;
+      font-family: inherit;
+      outline: none;
+    }
+
+    button {
+      background: #1e293b;
+      color: white;
+      font-weight: 600;
+      border: none;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+
+    button:hover {
+      background: #0f172a;
+      transform: translateY(-2px);
+    }
+
+    .btn-excluir {
+      background: #ef4444;
+      padding: 6px 14px;
+      font-size: 0.75rem;
+      border-radius: 40px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 12px;
+    }
+
+    th, td {
+      text-align: left;
+      padding: 12px 8px;
+      border-bottom: 1px solid #e2e8f0;
+    }
+
+    th {
+      background-color: #f8fafd;
+      font-weight: 600;
+    }
+
+    .resumo {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 20px;
+    }
+
+    .alerta {
+      font-weight: 600;
+      padding: 8px 18px;
+      border-radius: 40px;
+    }
+
+    .alerta.ultrapassado { background: #fee2e2; color: #b91c1c; }
+    .alerta.atencao { background: #fff3e3; color: #b45309; }
+    .alerta.ok { background: #dcfce7; color: #15803d; }
+
+    .historico-list {
+      list-style: none;
+      padding: 0;
+    }
+
+    .historico-list li {
+      background: #f1f5f9;
+      margin: 8px 0;
+      padding: 12px 18px;
+      border-radius: 28px;
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .small-text {
+      font-size: 0.75rem;
+      color: #2c3e50;
+      margin-top: 20px;
+      text-align: center;
+    }
+
+    /* TOAST NOTIFICATION */
+    .toast {
+      position: fixed;
+      bottom: 30px;
+      right: 30px;
+      background: #1e293b;
+      color: white;
+      padding: 14px 24px;
+      border-radius: 60px;
+      font-weight: 600;
+      z-index: 1000;
+      box-shadow: 0 10px 25px -5px rgba(0,0,0,0.2);
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      transform: translateX(120%);
+      transition: transform 0.3s ease;
+      font-size: 0.9rem;
+      backdrop-filter: blur(4px);
+      background: rgba(0,0,0,0.85);
+      border-left: 5px solid #f59e0b;
+    }
+    .toast.show {
+      transform: translateX(0);
+    }
+    .toast.ultrapassado { border-left-color: #ef4444; }
+    .toast.atencao { border-left-color: #f59e0b; }
+    .toast.ok { border-left-color: #10b981; }
+
+    @media (max-width: 680px) {
+      .container { padding: 16px; }
+      .card { padding: 18px; }
+      .toast { bottom: 20px; right: 20px; left: 20px; transform: translateY(120%); text-align: center; justify-content: center; }
+      .toast.show { transform: translateY(0); }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="canvas3d"></canvas>
+  <div class="container">
+    <h1>🛒 App Compras Inteligente</h1>
+
+    <div class="card">
+      <div class="grid-3">
+        <div><label>💰 Orçamento mensal</label><input type="number" id="orcamento" value="1000" step="50"></div>
+        <div><label>💳 Dia do cartão</label><input type="number" id="cartaoDia" value="10" min="1" max="31"><div id="msgCartao" class="small-text" style="margin-top:6px"></div></div>
+        <div><label>📅 Data da compra</label><input type="date" id="calendario"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="form-grid">
+        <input type="text" id="produto" placeholder="Produto">
+        <select id="categoria">
+          <option>Alimentos</option><option>Açougue</option><option>Padaria</option>
+          <option>Limpeza Higiene</option><option>Bebidas</option>
+        </select>
+        <input type="number" id="qtd" value="1" step="0.1" placeholder="Quantidade">
+        <select id="tipo"><option>peça</option><option>kilos</option><option>litros</option></select>
+        <input type="number" id="preco" step="0.01" placeholder="Preço unitário">
+        <button id="btnAdicionar">➕ Adicionar</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>📋 Lista de compras</h3>
+      <div style="overflow-x:auto"><table id="tabelaItens"><thead><tr><th>Produto</th><th>Categoria</th><th>Qtd</th><th>Preço uni.</th><th>Total</th><th>Ação</th></tr></thead><tbody id="listaCompras"></tbody></table></div>
+      <div id="emptyMessage" class="small-text">Nenhum produto adicionado</div>
+    </div>
+
+    <div class="card">
+      <div class="resumo">
+        <div><strong>💰 Total:</strong> R$ <span id="totalValor">0.00</span></div>
+        <div><strong>📉 Saldo:</strong> R$ <span id="saldoValor">1000.00</span></div>
+        <div id="alertaBox" class="alerta ok">✅ Dentro do orçamento</div>
+        <button id="btnFecharMes">📆 Salvar mês</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>📜 Histórico</h3>
+      <ul id="historicoList" class="historico-list"><li><span>Mês anterior</span> <strong>R$ 420,50</strong></li></ul>
+      <div class="small-text">✅ Soma automática • Unidades (peça/kilos/litros) • Categorias • Histórico</div>
+    </div>
+  </div>
+
+  <!-- Toast de alerta -->
+  <div id="toast" class="toast">
+    <span id="toastIcon">⚠️</span>
+    <span id="toastMessage">Alerta</span>
+  </div>
+
+  <script type="importmap">
+    { "imports": { "three": "https://unpkg.com/three@0.128.0/build/three.module.js" } }
+  </script>
+  <script type="module">
+    import * as THREE from 'three';
+    const canvas = document.getElementById('canvas3d');
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x050b1a);
+    const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 1000);
+    camera.position.set(0, 2, 8);
+    const renderer = new THREE.WebGLRenderer({ canvas, alpha: false });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    const torus = new THREE.Mesh(new THREE.TorusGeometry(2.2, 0.25, 64, 200), new THREE.MeshStandardMaterial({ color: 0x3b82f6, metalness: 0.8 }));
+    scene.add(torus);
+    const torus2 = new THREE.Mesh(new THREE.TorusGeometry(1.6, 0.15, 64, 200), new THREE.MeshStandardMaterial({ color: 0xf59e0b, metalness: 0.7 }));
+    scene.add(torus2);
+    const particles = new THREE.Points(new THREE.BufferGeometry(), new THREE.PointsMaterial({ color: 0x88aaff, size: 0.08 }));
+    const pos = [];
+    for (let i = 0; i < 1800; i++) { pos.push((Math.random() - 0.5) * 60, (Math.random() - 0.5) * 30, (Math.random() - 0.5) * 30); }
+    particles.geometry.setAttribute('position', new THREE.BufferAttribute(new Float32Array(pos), 3));
+    scene.add(particles);
+    const sphereWire = new THREE.Mesh(new THREE.SphereGeometry(3.2, 32, 32), new THREE.MeshBasicMaterial({ color: 0x2c6e9e, wireframe: true, transparent: true, opacity: 0.12 }));
+    scene.add(sphereWire);
+    const light = new THREE.DirectionalLight(0xffffff, 1);
+    light.position.set(2, 5, 3);
+    scene.add(light);
+    scene.add(new THREE.AmbientLight(0x404060));
+    let time = 0;
+    function animate() {
+      requestAnimationFrame(animate);
+      time += 0.008;
+      torus.rotation.y = time * 0.5;
+      torus2.rotation.y = time * 0.7;
+      particles.rotation.y = time * 0.05;
+      sphereWire.rotation.x = time * 0.1;
+      camera.lookAt(0, 0, 0);
+      renderer.render(scene, camera);
+    }
+    animate();
+    window.addEventListener('resize', () => { camera.aspect = window.innerWidth / window.innerHeight; camera.updateProjectionMatrix(); renderer.setSize(window.innerWidth, window.innerHeight); });
+  </script>
+
+  <script>
+    // ---------- LÓGICA DO APP COM TOAST DE ALERTA ----------
+    let itens = [];
+
+    // DOM elements
+    const orcamentoInput = document.getElementById('orcamento');
+    const cartaoDiaInput = document.getElementById('cartaoDia');
+    const calendarioInput = document.getElementById('calendario');
+    const produtoInput = document.getElementById('produto');
+    const categoriaSelect = document.getElementById('categoria');
+    const qtdInput = document.getElementById('qtd');
+    const tipoSelect = document.getElementById('tipo');
+    const precoInput = document.getElementById('preco');
+    const btnAdicionar = document.getElementById('btnAdicionar');
+    const btnFecharMes = document.getElementById('btnFecharMes');
+    const listaBody = document.getElementById('listaCompras');
+    const totalSpan = document.getElementById('totalValor');
+    const saldoSpan = document.getElementById('saldoValor');
+    const alertaDiv = document.getElementById('alertaBox');
+    const msgCartaoSpan = document.getElementById('msgCartao');
+    const emptyMessageDiv = document.getElementById('emptyMessage');
+    const historicoUl = document.getElementById('historicoList');
+    const toast = document.getElementById('toast');
+    const toastIcon = document.getElementById('toastIcon');
+    const toastMessage = document.getElementById('toastMessage');
+
+    // Data atual
+    calendarioInput.value = new Date().toISOString().slice(0,10);
+    let historicoMeses = [{ mes: 'Mês anterior', total: 420.50 }];
+
+    // Função para mostrar toast
+    let toastTimeout;
+    function showToast(message, type) {
+      if (toastTimeout) clearTimeout(toastTimeout);
+      toastIcon.innerHTML = type === 'ultrapassado' ? '🚨' : (type === 'atencao' ? '⚠️' : '✅');
+      toastMessage.innerText = message;
+      toast.className = `toast ${type}`;
+      toast.classList.add('show');
+      toastTimeout = setTimeout(() => {
+        toast.classList.remove('show');
+      }, 4000);
+    }
+
+    function atualizarMensagemCartao() {
+      const diaCartao = parseInt(cartaoDiaInput.value, 10);
+      const hojeNumero = new Date().getDate();
+      if (hojeNumero === diaCartao) msgCartaoSpan.innerHTML = '🎉 Hoje é dia do cartão!';
+      else msgCartaoSpan.innerHTML = `💳 Próximo dia do cartão: ${diaCartao}`;
+    }
+
+    function calcularTotal() {
+      let total = 0;
+      for (let item of itens) total += item.total;
+      return Math.round(total * 100) / 100;
+    }
+
+    let ultimoEstadoAlerta = '';
+    function atualizarResumo() {
+      const total = calcularTotal();
+      const orcamento = parseFloat(orcamentoInput.value) || 0;
+      totalSpan.innerText = total.toFixed(2);
+      saldoSpan.innerText = (orcamento - total).toFixed(2);
+      
+      let estado = 'ok';
+      let mensagem = '';
+      if (total > orcamento) {
+        alertaDiv.innerHTML = '🚨 Orçamento ultrapassado!';
+        alertaDiv.className = 'alerta ultrapassado';
+        estado = 'ultrapassado';
+        mensagem = `🚨 Orçamento ultrapassado! Total: R$ ${total.toFixed(2)} > R$ ${orcamento.toFixed(2)}`;
+      } else if (total > orcamento * 0.8) {
+        alertaDiv.innerHTML = '⚠️ Atenção: acima de 80% do orçamento';
+        alertaDiv.className = 'alerta atencao';
+        estado = 'atencao';
+        mensagem = `⚠️ Atenção! Você já usou ${Math.round((total/orcamento)*100)}% do orçamento.`;
+      } else {
+        alertaDiv.innerHTML = '✅ Dentro do orçamento';
+        alertaDiv.className = 'alerta ok';
+        estado = 'ok';
+        // Se voltou para ok após ultrapassar, pode mostrar notificação opcional, mas não é necessário
+      }
+      
+      // Mostra toast apenas se o estado mudou para ultrapassado ou atencao, e se não for o estado inicial
+      if (estado !== ultimoEstadoAlerta && (estado === 'ultrapassado' || estado === 'atencao')) {
+        showToast(mensagem, estado);
+      }
+      ultimoEstadoAlerta = estado;
+    }
+
+    function renderizarLista() {
+      if (itens.length === 0) {
+        listaBody.innerHTML = '';
+        emptyMessageDiv.style.display = 'block';
+        return;
+      }
+      emptyMessageDiv.style.display = 'none';
+      let html = '';
+      itens.forEach((item, idx) => {
+        html += `<tr>
+          <td>${escapeHtml(item.produto)}</td>
+          <td>${escapeHtml(item.categoria)}</td>
+          <td>${item.qtd} ${item.tipo}</td>
+          <td>R$ ${item.preco.toFixed(2)}</td>
+          <td>R$ ${item.total.toFixed(2)}</td>
+          <td><button class="btn-excluir" data-index="${idx}">Excluir</button></td>
+        </tr>`;
+      });
+      listaBody.innerHTML = html;
+      document.querySelectorAll('.btn-excluir').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          const idx = parseInt(btn.dataset.index);
+          itens.splice(idx, 1);
+          renderizarLista();
+          atualizarResumo();
+          salvarDados();
+        });
+      });
+    }
+
+    function escapeHtml(str) {
+      if (!str) return '';
+      return str.replace(/[&<>]/g, (m) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[m]));
+    }
+
+    function adicionarProduto() {
+      const produto = produtoInput.value.trim();
+      if (!produto) { showToast('Digite o nome do produto', 'atencao'); return; }
+      const categoria = categoriaSelect.value;
+      let qtd = parseFloat(qtdInput.value);
+      let preco = parseFloat(precoInput.value);
+      if (isNaN(qtd) || qtd <= 0) { showToast('Quantidade inválida', 'atencao'); return; }
+      if (isNaN(preco) || preco <= 0) { showToast('Preço inválido', 'atencao'); return; }
+      const tipo = tipoSelect.value;
+      qtd = Math.round(qtd * 100) / 100;
+      preco = Math.round(preco * 100) / 100;
+      const total = Math.round((qtd * preco) * 100) / 100;
+
+      itens.push({ produto, categoria, qtd, tipo, preco, total, data: calendarioInput.value });
+      renderizarLista();
+      atualizarResumo();
+      salvarDados();
+
+      produtoInput.value = '';
+      qtdInput.value = '1';
+      precoInput.value = '';
+      produtoInput.focus();
+      
+      // Pequeno feedback visual
+      showToast(`✅ ${produto} adicionado!`, 'ok');
+    }
+
+    function fecharMes() {
+      if (itens.length === 0) { showToast('Nenhum item para fechar o mês', 'atencao'); return; }
+      const total = calcularTotal();
+      const data = new Date();
+      const mesAno = `${data.getMonth()+1}/${data.getFullYear()}`;
+      historicoMeses.unshift({ mes: mesAno, total: total });
+      atualizarHistorico();
+      itens = [];
+      renderizarLista();
+      atualizarResumo();
+      salvarDados();
+      showToast(`Mês ${mesAno} salvo! Total: R$ ${total.toFixed(2)}`, 'ok');
+    }
+
+    function atualizarHistorico() {
+      if (historicoMeses.length === 0) { historicoUl.innerHTML = '<li>Nenhum histórico</li>'; return; }
+      let html = '';
+      for (let reg of historicoMeses) {
+        html += `<li><span>📆 ${reg.mes}</span> <strong>R$ ${reg.total.toFixed(2)}</strong></li>`;
+      }
+      historicoUl.innerHTML = html;
+    }
+
+    function salvarDados() {
+      localStorage.setItem('appCompras_itens', JSON.stringify(itens));
+      localStorage.setItem('appCompras_historico', JSON.stringify(historicoMeses));
+    }
+
+    function carregarDados() {
+      const savedItens = localStorage.getItem('appCompras_itens');
+      if (savedItens) {
+        try {
+          itens = JSON.parse(savedItens);
+          renderizarLista();
+          atualizarResumo();
+        } catch(e) {}
+      }
+      const savedHist = localStorage.getItem('appCompras_historico');
+      if (savedHist) {
+        try {
+          historicoMeses = JSON.parse(savedHist);
+          atualizarHistorico();
+        } catch(e) {}
+      }
+    }
+
+    // Eventos
+    btnAdicionar.addEventListener('click', adicionarProduto);
+    btnFecharMes.addEventListener('click', fecharMes);
+    orcamentoInput.addEventListener('input', () => { atualizarResumo(); salvarDados(); });
+    cartaoDiaInput.addEventListener('input', atualizarMensagemCartao);
+    [produtoInput, qtdInput, precoInput].forEach(input => {
+      input.addEventListener('keypress', (e) => { if (e.key === 'Enter') adicionarProduto(); });
+    });
+
+    // Inicializar
+    carregarDados();
+    atualizarMensagemCartao();
+    if (itens.length === 0) renderizarLista();
+  </script>
+</body>
+</html>
